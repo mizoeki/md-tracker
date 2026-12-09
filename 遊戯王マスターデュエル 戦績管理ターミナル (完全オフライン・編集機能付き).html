@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>遊戯王マスターデュエル 戦績管理 (完全オフライン対応版)</title>
+  <style>
+    /* =====================================================================
+       完全オフライン内蔵CSS（外部CDN不使用・通信量0KB）
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    :root {
+      --bg-body: #0b1120;
+      --bg-card: #131c31;
+      --bg-sub: #0f172a;
+      --bg-input: #1e293b;
+      --bg-hover: #334155;
+      --border-main: #1e293b;
+      --border-sub: #334155;
+      --text-main: #f1f5f9;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --blue: #3b82f6;
+      --blue-dark: #2563eb;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --rose: #f43f5e;
+      --indigo: #6366f1;
+    }
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 56px;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    /* ヘッダー */
+    .app-header {
+      background-color: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid var(--border-main);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-icon {
+      color: #fbbf24;
+      font-size: 18px;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .offline-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ボタンスタイル */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-tab-active {
+      padding: 6px 11px;
+      font-size: 12px;
+      background-color: var(--blue-dark);
+      color: #fff;
+    }
+    .btn-tab-inactive {
+      padding: 6px 11px;
+      font-size: 12px;
+      background-color: var(--bg-input);
+      color: var(--text-sub);
+    }
+    .btn-tab-inactive:hover {
+      background-color: var(--bg-hover);
+    }
+    .btn-mini {
+      padding: 6px 9px;
+      font-size: 11px;
+      border: 1px solid transparent;
+    }
+    .btn-teal {
+      background: rgba(20, 184, 166, 0.18);
+      color: #5eead4;
+      border-color: rgba(20, 184, 166, 0.35);
+    }
+    .btn-indigo {
+      background: rgba(99, 102, 241, 0.18);
+      color: #a5b4fc;
+      border-color: rgba(99, 102, 241, 0.35);
+    }
+    .btn-slate {
+      background: var(--bg-input);
+      color: var(--text-sub);
+      border-color: var(--border-sub);
+    }
+    .btn-slate:hover {
+      background: var(--bg-hover);
+    }
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .btn-rose {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.38);
+    }
+
+    /* レイアウトグリッド */
+    .main-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px 12px 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (min-width: 1024px) {
+      .main-container {
+        padding: 20px 16px 0;
+        grid-template-columns: 390px 1fr;
+        gap: 20px;
+      }
+    }
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* カード & アコーディオン */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .accordion-header {
+      width: 100%;
+      padding: 12px 16px;
+      background-color: rgba(15, 23, 42, 0.65);
+      border-bottom: 1px solid var(--border-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+    .accordion-header:hover {
+      background-color: rgba(30, 41, 59, 0.55);
+    }
+    .accordion-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-blue { background-color: #60a5fa; }
+    .dot-emerald { background-color: #34d399; }
+    .dot-purple { background-color: #c084fc; }
+    .accordion-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .save-status {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+    .chevron {
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+    .chevron.rotated {
+      transform: rotate(-90deg);
+    }
+    .card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* フォームパーツ */
+    .sub-box {
+      background-color: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-main);
+      border-radius: 10px;
+      padding: 11px;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .req {
+      color: #fb7185;
+    }
+    .input-ctrl, .select-ctrl {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-sub);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+    }
+    .input-ctrl:focus, .select-ctrl:focus {
+      border-color: var(--blue);
+    }
+    .input-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .input-row-flex {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .grid-3-rank {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px;
+    }
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .row-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .rank-step-btn {
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .rank-up {
+      background: rgba(99, 102, 241, 0.25);
+      color: #c7d2fe;
+      border: 1px solid rgba(99, 102, 241, 0.45);
+    }
+    .rank-down {
+      background: var(--bg-input);
+      color: var(--text-sub);
+      border: 1px solid var(--border-sub);
+    }
+
+    /* トグルボタン */
+    .toggle-btn {
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-sub);
+      background-color: var(--bg-input);
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .toggle-amber {
+      border-color: rgba(245, 158, 11, 0.65);
+      background-color: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+    }
+    .toggle-sky {
+      border-color: rgba(14, 165, 233, 0.65);
+      background-color: rgba(14, 165, 233, 0.2);
+      color: #7dd3fc;
+    }
+    .toggle-emerald {
+      border-color: rgba(16, 185, 129, 0.65);
+      background-color: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+    .toggle-purple {
+      border-color: rgba(168, 85, 247, 0.65);
+      background-color: rgba(168, 85, 247, 0.2);
+      color: #d8b4fe;
+    }
+    .toggle-win {
+      padding: 9px;
+      font-size: 13px;
+      border-color: var(--blue);
+      background-color: var(--blue-dark);
+      color: #fff;
+    }
+    .toggle-loss {
+      padding: 9px;
+      font-size: 13px;
+      border-color: var(--rose);
+      background-color: #e11d48;
+      color: #fff;
+    }
+
+    /* クイックタグ & チップ */
+    .quick-tag {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      background-color: var(--bg-input);
+      color: var(--text-sub);
+      border: 1px solid var(--border-sub);
+    }
+    .quick-tag:hover {
+      background-color: var(--bg-hover);
+    }
+    .quick-tag-unknown {
+      background-color: rgba(51, 65, 85, 0.85);
+      color: #fde68a;
+      border-color: #475569;
+    }
+    .deck-num-btn {
+      padding: 0 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background-color: var(--bg-input);
+      color: #93c5fd;
+      border: 1px solid var(--border-sub);
+      white-space: nowrap;
+    }
+    .deck-num-btn:hover {
+      background-color: var(--bg-hover);
+    }
+    .chip-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid var(--border-sub);
+      background-color: var(--bg-input);
+      color: var(--text-muted);
+    }
+    .chip-active {
+      background-color: var(--blue);
+      color: #fff;
+      border-color: #60a5fa;
+      font-weight: 700;
+    }
+    .btn-submit {
+      width: 100%;
+      padding: 11px;
+      border-radius: 9px;
+      background: linear-gradient(90deg, #2563eb, #4f46e5);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+    .btn-submit:hover {
+      filter: brightness(1.08);
+    }
+    .btn-undo {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background-color: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: #fcd34d;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-undo:hover:not(:disabled) {
+      background-color: rgba(245, 158, 11, 0.24);
+    }
+
+    /* フィルターバー */
+    .filter-bar {
+      padding: 11px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .filter-select {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-sub);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .nav-arrow-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background-color: var(--bg-input);
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+    .nav-arrow-btn:hover {
+      background-color: var(--bg-hover);
+    }
+
+    /* KPI & ゲージ */
+    .kpi-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .kpi-grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .kpi-box {
+      background-color: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border-main);
+      border-radius: 10px;
+      padding: 13px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .kpi-val-blue {
+      font-size: 26px;
+      font-weight: 800;
+      color: #60a5fa;
+      line-height: 1.2;
+    }
+    .kpi-val-cyan {
+      font-size: 20px;
+      font-weight: 800;
+      color: #67e8f9;
+      line-height: 1.2;
+    }
+    .kpi-val-amber {
+      font-size: 26px;
+      font-weight: 800;
+      color: #fbbf24;
+      line-height: 1.2;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .adjusted-box {
+      background-color: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      border-radius: 8px;
+      padding: 7px 10px;
+      text-align: right;
+    }
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background-color: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill-amber {
+      height: 100%;
+      background-color: #fbbf24;
+      transition: width 0.3s ease;
+    }
+    .gauge-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .gauge-num-first {
+      font-size: 20px;
+      font-weight: 800;
+      color: #34d399;
+      width: 66px;
+      flex-shrink: 0;
+    }
+    .gauge-num-second {
+      font-size: 20px;
+      font-weight: 800;
+      color: #c084fc;
+      width: 66px;
+      flex-shrink: 0;
+    }
+    .gauge-track {
+      flex: 1;
+      height: 16px;
+      background-color: var(--bg-input);
+      border-radius: 999px;
+      padding: 2px;
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      overflow: hidden;
+    }
+    .gauge-fill-first {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #2dd4bf);
+      transition: width 0.3s ease;
+    }
+    .gauge-fill-second {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #a855f7, #f472b6);
+      transition: width 0.3s ease;
+    }
+
+    /* SVGグラフコンテナ */
+    .chart-box {
+      background-color: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-main);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .chart-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+    .svg-wrap {
+      width: 100%;
+      height: 185px;
+    }
+    .svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* ランキング & 履歴リスト */
+    .scroll-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .stat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-main);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    .badge {
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .badge-win { background-color: var(--blue-dark); color: #fff; font-size: 11px; }
+    .badge-loss { background-color: #e11d48; color: #fff; font-size: 11px; }
+    .badge-master { background: rgba(147, 51, 234, 0.3); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.45); }
+    .badge-rank { background: rgba(2, 132, 199, 0.22); color: #bae6fd; border: 1px solid rgba(14, 165, 233, 0.35); }
+    .badge-coin { background-color: var(--bg-input); color: #fcd34d; }
+    .badge-first { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .badge-second { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
+    .badge-decksize { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-reason-win { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .badge-reason-loss { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+
+    .history-card {
+      background-color: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-main);
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .history-card-editing {
+      background-color: rgba(15, 23, 42, 0.98);
+      border: 1px solid var(--blue);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .history-tag {
+      padding: 2px 7px;
+      border-radius: 5px;
+      background-color: var(--bg-input);
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+    .hist-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .hist-action-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .hist-edit-btn {
+      background-color: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .hist-edit-btn:hover {
+      background-color: rgba(59, 130, 246, 0.28);
+    }
+    .hist-del-btn {
+      color: var(--text-dim);
+    }
+    .hist-del-btn:hover {
+      color: #fda4af;
+    }
+
+    /* 履歴インライン編集フォーム */
+    .edit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .edit-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+    .edit-mini-label {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+    .edit-ctrl {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-sub);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    /* マスタ管理シート */
+    .master-container {
+      max-width: 1152px;
+      margin: 0 auto;
+      padding: 18px 12px 0;
+    }
+    .master-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    @media (min-width: 768px) {
+      .master-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    .sheet-box {
+      border: 1px solid var(--border-sub);
+      border-radius: 9px;
+      overflow: hidden;
+      background-color: rgba(15, 23, 42, 0.6);
+    }
+    .sheet-head {
+      background-color: var(--bg-input);
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border-sub);
+    }
+    .sheet-rows {
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .sheet-row {
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--border-main);
+    }
+    .sheet-num {
+      width: 28px;
+      text-align: center;
+      font-size: 10px;
+      color: var(--text-dim);
+      user-select: none;
+    }
+    .sheet-cell {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      width: 100%;
+      padding: 7px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    .sheet-cell:focus {
+      background-color: var(--bg-input);
+      box-shadow: inset 0 0 0 1px var(--blue);
+    }
+
+    /* トースト通知 */
+    .toast-box {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 50;
+      background-color: #0f172a;
+      border: 1px solid var(--blue);
+      color: #e0f2fe;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast-box hidden"></div>
+
+  <!-- ヘッダー -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon">✦</span>
+        <h1 class="brand-title">MD 戦績トラッカー</h1>
+        <span class="offline-pill">完全オフライン対応</span>
+      </div>
+      <div class="header-actions">
+        <button id="tabBtnMain" onclick="switchTab('main')" class="btn btn-tab-active">戦績・分析</button>
+        <button id="tabBtnMaster" onclick="switchTab('master')" class="btn btn-tab-inactive">候補マスタ</button>
+        <button onclick="exportCSV()" class="btn btn-mini btn-teal" title="スプレッドシート/Excel用CSV出力">CSV出力</button>
+        <button onclick="exportJSON()" class="btn btn-mini btn-indigo">JSON保存</button>
+        <label class="btn btn-mini btn-slate" style="cursor:pointer;">
+          JSON復元<input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+        </label>
+        <button onclick="loadSampleData()" class="btn btn-mini btn-emerald">サンプル</button>
+        <button onclick="clearAllData()" class="btn btn-mini btn-rose">全消去</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メイン画面（戦績登録・分析） -->
+  <main id="viewMain" class="main-container">
+    <!-- 左：セクション1 戦績登録 -->
+    <section>
+      <div class="card">
+        <button type="button" onclick="toggleAccordion('secInputBody', 'chevInput')" class="accordion-header">
+          <div class="accordion-title-wrap">
+            <span class="dot dot-blue"></span>
+            <h2 class="accordion-title">1. 戦績登録</h2>
+            <span id="saveStatus" class="save-status">端末内保存ON</span>
+          </div>
+          <span id="chevInput" class="chevron">▼</span>
+        </button>
+
+        <div id="secInputBody" class="card-body">
+          <!-- ランク帯 -->
+          <div class="sub-box">
+            <div class="row-between" style="margin-bottom:6px;">
+              <span class="field-label" style="margin-bottom:0;">現在のランク帯</span>
+              <div style="display:flex; gap:4px;">
+                <button type="button" onclick="stepRank(1)" class="rank-step-btn rank-up">▲ 昇格</button>
+                <button type="button" onclick="stepRank(-1)" class="rank-step-btn rank-down">▼ 降格</button>
+              </div>
+            </div>
+            <div class="grid-3-rank">
+              <select id="rankGrade" class="select-ctrl">
+                <option value="マスター">マスター</option>
+                <option value="ダイヤ" selected>ダイヤ</option>
+                <option value="プラチナ">プラチナ</option>
+                <option value="ゴールド">ゴールド</option>
+                <option value="シルバー">シルバー</option>
+                <option value="ブロンズ">ブロンズ</option>
+                <option value="DC/イベント">DC/イベント</option>
+              </select>
+              <select id="rankTier" class="select-ctrl">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5" selected>5</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 対戦相手のデッキ名 ＋ 候補化ボタン -->
+          <div>
+            <label class="field-label">対戦相手のデッキ名 <span class="req">*</span></label>
+            <div class="input-row-flex">
+              <input id="oppDeckInput" list="oppDeckDatalist" type="text" placeholder="例: 不明、天盃龍、スネークアイ" class="input-ctrl" style="flex:1;" />
+              <button type="button" onclick="addOppDeckToMaster()" class="btn btn-mini btn-slate" style="white-space:nowrap;" title="入力中のデッキ名を候補リストに追加">+候補化</button>
+            </div>
+            <datalist id="oppDeckDatalist"></datalist>
+            <div id="oppDeckQuickTags" class="row-wrap" style="margin-top:8px;"></div>
+          </div>
+
+          <!-- 相手のデッキ枚数（デッキ名の直下） -->
+          <div>
+            <div class="row-between" style="margin-bottom:5px;">
+              <label class="field-label" style="margin-bottom:0;">相手のデッキ枚数（任意・60枚GS判別など）</label>
+              <button type="button" onclick="document.getElementById('oppDeckCount').value=''" style="font-size:10px; color:var(--text-dim);">クリア</button>
+            </div>
+            <div class="input-row-flex">
+              <input id="oppDeckCount" type="number" min="40" max="60" placeholder="例: 40 / 60" class="input-ctrl input-sm" style="flex:1;" />
+              <button type="button" onclick="setDeckCount(40)" class="deck-num-btn">40枚</button>
+              <button type="button" onclick="setDeckCount(60)" class="deck-num-btn">60枚</button>
+            </div>
+          </div>
+
+          <!-- コイントス & 実際の手番 -->
+          <div class="grid-2">
+            <div>
+              <span class="field-label">コイントス</span>
+              <div class="grid-2" style="gap:6px;">
+                <button type="button" id="btnCoinHeads" onclick="setCoin('表')" class="toggle-btn toggle-amber">表</button>
+                <button type="button" id="btnCoinTails" onclick="setCoin('裏')" class="toggle-btn">裏</button>
+              </div>
+            </div>
+            <div>
+              <span class="field-label">実際の手番</span>
+              <div class="grid-2" style="gap:6px;">
+                <button type="button" id="btnTurnFirst" onclick="setTurn('先攻')" class="toggle-btn toggle-emerald">先攻</button>
+                <button type="button" id="btnTurnSecond" onclick="setTurn('後攻')" class="toggle-btn">後攻</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 勝敗 -->
+          <div>
+            <span class="field-label">勝敗</span>
+            <div class="grid-2">
+              <button type="button" id="btnResultWin" onclick="setResult('勝利')" class="toggle-btn toggle-win">WIN (勝利)</button>
+              <button type="button" id="btnResultLoss" onclick="setResult('敗北')" class="toggle-btn">LOSE (敗北)</button>
+            </div>
+          </div>
+
+          <!-- 勝因・敗因 -->
+          <div>
+            <span class="field-label">勝因・敗因（複数選択 ＋ 自由記述）</span>
+            <div id="reasonChips" class="row-wrap" style="margin-bottom:8px;"></div>
+            <div class="input-row-flex">
+              <input id="reasonNote" type="text" placeholder="自由記述メモ（例: 即サレ、増G通った）" class="input-ctrl input-sm" style="flex:1;" />
+              <button type="button" onclick="addNoteToMaster()" class="btn btn-mini btn-slate" style="white-space:nowrap;">+候補化</button>
+            </div>
+          </div>
+
+          <!-- 自分の使用デッキ -->
+          <div>
+            <label class="field-label">自分の使用デッキ（任意）</label>
+            <input id="myDeckInput" list="myDeckDatalist" type="text" placeholder="例: 粛声、天盃龍" class="input-ctrl input-sm" />
+            <datalist id="myDeckDatalist"></datalist>
+          </div>
+
+          <!-- 登録ボタン ＋ 誤入力やり直し（Undo）ボタン -->
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button type="button" onclick="addMatch()" class="btn btn-submit">戦績を記録する</button>
+            <button type="button" id="btnUndoLast" onclick="undoLastAction()" class="btn btn-undo" disabled>
+              ↩ 直前の操作をやり直す（取消）
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右：集計ダッシュボード -->
+    <section class="right-column">
+      <!-- フィルターバー -->
+      <div class="card filter-bar">
+        <div class="row-wrap">
+          <span style="font-size:12px; font-weight:600; color:var(--text-muted);">集計月:</span>
+          <div style="display:flex; align-items:center; gap:4px;">
+            <button type="button" onclick="shiftMonth(-1)" class="nav-arrow-btn">◀</button>
+            <select id="filterMonth" onchange="renderAll()" class="filter-select"></select>
+            <button type="button" onclick="shiftMonth(1)" class="nav-arrow-btn">▶</button>
+          </div>
+          <span style="font-size:12px; font-weight:600; color:var(--text-muted); margin-left:4px;">ランク:</span>
+          <select id="filterRank" onchange="renderAll()" class="filter-select">
+            <option value="ALL">すべて</option>
+            <option value="マスター">マスター帯</option>
+            <option value="ダイヤ">ダイヤ帯</option>
+            <option value="プラチナ以下">プラチナ以下</option>
+            <option value="DC/イベント">DC/イベント</option>
+          </select>
+        </div>
+        <div id="filterCountLabel" style="font-size:12px; font-weight:700; color:#93c5fd;">対象: 0戦</div>
+      </div>
+
+      <!-- セクション2：勝率集計・グラフ -->
+      <div class="card">
+        <button type="button" onclick="toggleAccordion('secSummaryBody', 'chevSummary')" class="accordion-header">
+          <div class="accordion-title-wrap">
+            <span class="dot dot-emerald"></span>
+            <h2 class="accordion-title">2. 勝率集計・グラフ</h2>
+          </div>
+          <span id="chevSummary" class="chevron">▼</span>
+        </button>
+
+        <div id="secSummaryBody" class="card-body">
+          <!-- 上段KPI：全体勝率＋補正勝率 / コイン表率 -->
+          <div class="kpi-grid-2">
+            <div class="kpi-box">
+              <div class="row-between" style="align-items:flex-start;">
+                <div>
+                  <div class="kpi-label">全体勝率</div>
+                  <div id="kpiWinRate" class="kpi-val-blue">0.0%</div>
+                  <div id="kpiWinSub" class="kpi-sub">0勝 0敗</div>
+                </div>
+                <div class="adjusted-box">
+                  <div style="font-size:10px; color:var(--text-muted);">補正勝率 <span style="color:var(--text-dim);">(コイン50%仮定)</span></div>
+                  <div id="kpiAdjustedWinRate" class="kpi-val-cyan">0.0%</div>
+                  <div id="kpiAdjustedSub" style="font-size:10px; color:var(--text-muted);">表- / 裏-</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-box" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div class="row-between">
+                <span class="kpi-label">コイントス表率</span>
+                <span id="kpiCoinSub" class="kpi-label">表0 / 裏0</span>
+              </div>
+              <div style="display:flex; align-items:baseline; gap:8px; margin:4px 0;">
+                <span id="kpiCoinRate" class="kpi-val-amber">0.0%</span>
+                <span style="font-size:11px; color:var(--text-dim);">基準 50.0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="barCoinRate" class="progress-fill-amber" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 先攻勝率・後攻勝率 横向きゲージバー -->
+          <div class="kpi-grid-2">
+            <div class="kpi-box">
+              <div class="row-between">
+                <span style="font-size:12px; font-weight:700; color:#6ee7b7;">先攻勝率</span>
+                <span id="kpiFirstSub" class="kpi-label">0勝 0敗 (0戦)</span>
+              </div>
+              <div class="gauge-row">
+                <span id="kpiFirstWin" class="gauge-num-first">0.0%</span>
+                <div class="gauge-track">
+                  <div id="gaugeFirstWin" class="gauge-fill-first" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-box">
+              <div class="row-between">
+                <span style="font-size:12px; font-weight:700; color:#d8b4fe;">後攻勝率</span>
+                <span id="kpiSecondSub" class="kpi-label">0勝 0敗 (0戦)</span>
+              </div>
+              <div class="gauge-row">
+                <span id="kpiSecondWin" class="gauge-num-second">0.0%</span>
+                <div class="gauge-track">
+                  <div id="gaugeSecondWin" class="gauge-fill-second" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 内蔵SVGグラフエリア（オフライン100%動作） -->
+          <div class="kpi-grid-2">
+            <div class="chart-box">
+              <div class="chart-title">累積勝率の推移 (%)</div>
+              <div id="svgTrendWrap" class="svg-wrap"></div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">条件別勝率比較 (%)</div>
+              <div id="svgBarWrap" class="svg-wrap"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- セクション3：詳細分析・対戦履歴 -->
+      <div class="card">
+        <button type="button" onclick="toggleAccordion('secDetailBody', 'chevDetail')" class="accordion-header">
+          <div class="accordion-title-wrap">
+            <span class="dot dot-purple"></span>
+            <h2 class="accordion-title">3. 対面デッキ別ランキング・勝因分析・対戦履歴</h2>
+          </div>
+          <span id="chevDetail" class="chevron">▼</span>
+        </button>
+
+        <div id="secDetailBody" class="card-body">
+          <!-- 対面デッキ別 & 勝因・敗因分析 -->
+          <div class="kpi-grid-2">
+            <div class="chart-box">
+              <div class="chart-title">対面デッキ別 勝率ランキング</div>
+              <div id="deckStatsList" class="scroll-list"></div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">主な勝因・敗因の内訳</div>
+              <div id="reasonStatsList" class="scroll-list"></div>
+            </div>
+          </div>
+
+          <!-- 戦績履歴リスト（インライン編集対応） -->
+          <div class="chart-box">
+            <div class="row-between" style="flex-wrap:wrap; margin-bottom:10px;">
+              <div class="chart-title" style="margin-bottom:0;">対戦履歴（最新順・各行から編集可）</div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" id="btnUndoHist" onclick="undoLastAction()" class="btn btn-mini btn-amber hidden">↩ 1つ前に戻す</button>
+                <span style="font-size:11px; color:var(--text-muted);">表示件数:</span>
+                <select id="historyLimit" onchange="renderAll()" class="filter-select">
+                  <option value="5" selected>直近 5戦</option>
+                  <option value="10">直近 10戦</option>
+                  <option value="20">直近 20戦</option>
+                  <option value="ALL">すべて表示</option>
+                </select>
+              </div>
+            </div>
+            <div id="matchHistoryList" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- マスタ管理（Excel風シート） -->
+  <main id="viewMaster" class="master-container hidden">
+    <div class="card" style="padding:16px;">
+      <div class="row-between" style="flex-wrap:wrap;">
+        <div>
+          <h2 style="font-size:14px; font-weight:700;">マスタ管理シート（入力候補リスト）</h2>
+          <p style="font-size:12px; color:var(--text-muted);">セルをクリックして直接編集できます。Excelやスプレッドシートから複数行をコピー＆ペーストすると一括追加されます。</p>
+        </div>
+        <button type="button" onclick="resetDefaultMasters()" class="btn btn-mini btn-slate">初期候補に戻す</button>
+      </div>
+
+      <div class="master-grid">
+        <div class="sheet-box">
+          <div class="sheet-head" style="color:#93c5fd;">A列：対戦相手のデッキ候補</div>
+          <div id="sheetOppDecks" class="sheet-rows"></div>
+          <div style="padding:8px; background:#0f172a;">
+            <input type="text" placeholder="+ 新規追加 (Enter確定 / 複数行貼付可)" onkeydown="handleSheetAdd(event, 'oppDecks')" onpaste="handleSheetPaste(event, 'oppDecks')" class="input-ctrl input-sm" />
+          </div>
+        </div>
+        <div class="sheet-box">
+          <div class="sheet-head" style="color:#fcd34d;">B列：勝因・敗因タグ候補</div>
+          <div id="sheetReasons" class="sheet-rows"></div>
+          <div style="padding:8px; background:#0f172a;">
+            <input type="text" placeholder="+ 新規追加 (Enter確定 / 複数行貼付可)" onkeydown="handleSheetAdd(event, 'reasons')" onpaste="handleSheetPaste(event, 'reasons')" class="input-ctrl input-sm" />
+          </div>
+        </div>
+        <div class="sheet-box">
+          <div class="sheet-head" style="color:#6ee7b7;">C列：自分の使用デッキ候補</div>
+          <div id="sheetMyDecks" class="sheet-rows"></div>
+          <div style="padding:8px; background:#0f172a;">
+            <input type="text" placeholder="+ 新規追加 (Enter確定 / 複数行貼付可)" onkeydown="handleSheetAdd(event, 'myDecks')" onpaste="handleSheetPaste(event, 'myDecks')" class="input-ctrl input-sm" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY_MATCHES = 'md_tracker_matches_v4';
+    const STORAGE_KEY_MASTERS = 'md_tracker_masters_v4';
+
+    const DEFAULT_MASTERS = {
+      oppDecks: ['不明', '天盃龍', 'スネークアイ', 'ユベル', '炎王スネークアイ', '粛声', 'R-ACE', 'ラビュリンス', 'ティアラメンツ', '烙印', 'クシャトリラ'],
+      reasons: ['運負け', '誘発のかみ合い', 'プレミ', '手札事故', '先攻制圧', '後攻捲り成功', 'G通った', 'G弾いた', '即サレ'],
+      myDecks: ['粛声', '天盃龍', 'スネークアイ', 'R-ACE', 'ラビュリンス']
+    };
+
+    let memoryMatches = [];
+    let memoryMasters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
+
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSave(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch (e) {
+        const st = document.getElementById('saveStatus');
+        if (st) st.textContent = '一時メモリ保存中';
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let matches = safeLoad(STORAGE_KEY_MATCHES, memoryMatches);
+    let masters = safeLoad(STORAGE_KEY_MASTERS, memoryMasters);
+    if (!masters || !masters.oppDecks) masters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
+    if (!masters.oppDecks.includes('不明')) masters.oppDecks.unshift('不明');
+
+    // Undo用履歴スタック（登録・編集・削除・全消去の直前状態を保持）
+    let undoStack = [];
+    let editingMatchId = null;
+    let editingReasons = new Set();
+
+    function pushUndoSnapshot(actionLabel) {
+      undoStack.push({
+        label: actionLabel,
+        matches: JSON.parse(JSON.stringify(matches))
+      });
+      if (undoStack.length > 20) undoStack.shift();
+      updateUndoButtons();
+    }
+
+    function updateUndoButtons() {
+      const btnForm = document.getElementById('btnUndoLast');
+      const btnHist = document.getElementById('btnUndoHist');
+      if (undoStack.length > 0) {
+        const last = undoStack[undoStack.length - 1];
+        btnForm.disabled = false;
+        btnForm.textContent = `↩ 直前の「${last.label}」をやり直す`;
+        btnHist.classList.remove('hidden');
+      } else {
+        btnForm.disabled = true;
+        btnForm.textContent = '↩ 直前の操作をやり直す（取消）';
+        btnHist.classList.add('hidden');
+      }
+    }
+
+    function undoLastAction() {
+      if (!undoStack.length) return;
+      const prev = undoStack.pop();
+      matches = prev.matches;
+      editingMatchId = null;
+      safeSave(STORAGE_KEY_MATCHES, matches);
+      updateMonthFilterOptions();
+      renderAll();
+      updateUndoButtons();
+      showToast(`「${prev.label}」を取り消して元の状態に戻しました`);
+    }
+
+    let currentCoin = '表';
+    let currentTurn = '先攻';
+    let currentResult = '勝利';
+    let selectedReasons = new Set();
+
+    function toggleAccordion(bodyId, chevId) {
+      document.getElementById(bodyId).classList.toggle('hidden');
+      document.getElementById(chevId).classList.toggle('rotated');
+    }
+
+    function switchTab(tab) {
+      document.getElementById('viewMain').classList.toggle('hidden', tab !== 'main');
+      document.getElementById('viewMaster').classList.toggle('hidden', tab !== 'master');
+      document.getElementById('tabBtnMain').className = tab === 'main' ? 'btn btn-tab-active' : 'btn btn-tab-inactive';
+      document.getElementById('tabBtnMaster').className = tab === 'master' ? 'btn btn-tab-active' : 'btn btn-tab-inactive';
+      if (tab === 'master') renderMasterSheets();
+    }
+
+    function setDeckCount(num) {
+      document.getElementById('oppDeckCount').value = String(num);
+    }
+
+    function setCoin(val) {
+      currentCoin = val;
+      document.getElementById('btnCoinHeads').className = val === '表' ? 'toggle-btn toggle-amber' : 'toggle-btn';
+      document.getElementById('btnCoinTails').className = val === '裏' ? 'toggle-btn toggle-sky' : 'toggle-btn';
+      setTurn(val === '表' ? '先攻' : '後攻');
+    }
+
+    function setTurn(val) {
+      currentTurn = val;
+      document.getElementById('btnTurnFirst').className = val === '先攻' ? 'toggle-btn toggle-emerald' : 'toggle-btn';
+      document.getElementById('btnTurnSecond').className = val === '後攻' ? 'toggle-btn toggle-purple' : 'toggle-btn';
+    }
+
+    function setResult(val) {
+      currentResult = val;
+      document.getElementById('btnResultWin').className = val === '勝利' ? 'toggle-btn toggle-win' : 'toggle-btn';
+      document.getElementById('btnResultLoss').className = val === '敗北' ? 'toggle-btn toggle-loss' : 'toggle-btn';
+    }
+
+    function stepRank(delta) {
+      const grades = ['ブロンズ', 'シルバー', 'ゴールド', 'プラチナ', 'ダイヤ', 'マスター'];
+      const gEl = document.getElementById('rankGrade');
+      const tEl = document.getElementById('rankTier');
+      let gIdx = grades.indexOf(gEl.value);
+      let tier = parseInt(tEl.value, 10);
+      if (gIdx === -1) return;
+      if (delta > 0) {
+        if (tier > 1) tier--;
+        else if (gIdx < grades.length - 1) { gIdx++; tier = 5; }
+      } else {
+        if (tier < 5) tier++;
+        else if (gIdx > 0) { gIdx--; tier = 1; }
+      }
+      gEl.value = grades[gIdx];
+      tEl.value = String(tier);
+      showToast(`ランク帯変更: ${grades[gIdx]}${tier}`);
+    }
+
+    function renderFormOptions() {
+      const oppList = document.getElementById('oppDeckDatalist');
+      oppList.innerHTML = masters.oppDecks.map(d => `<option value="${esc(d)}">`).join('');
+
+      const quickTags = document.getElementById('oppDeckQuickTags');
+      quickTags.innerHTML = masters.oppDecks.slice(0, 10).map(d => {
+        const cls = d === '不明' ? 'quick-tag quick-tag-unknown' : 'quick-tag';
+        return `<button type="button" onclick="document.getElementById('oppDeckInput').value='${d.replace(/'/g, "\\'")}'" class="${cls}">${esc(d)}</button>`;
+      }).join('');
+
+      const myList = document.getElementById('myDeckDatalist');
+      myList.innerHTML = masters.myDecks.map(d => `<option value="${esc(d)}">`).join('');
+
+      const rChips = document.getElementById('reasonChips');
+      rChips.innerHTML = masters.reasons.map(r => {
+        const active = selectedReasons.has(r);
+        return `<button type="button" onclick="toggleReason('${r.replace(/'/g, "\\'")}')" class="chip-btn ${active ? 'chip-active' : ''}">${esc(r)}</button>`;
+      }).join('');
+    }
+
+    function toggleReason(r) {
+      if (selectedReasons.has(r)) selectedReasons.delete(r);
+      else selectedReasons.add(r);
+      renderFormOptions();
+    }
+
+    // 対戦相手デッキ名の候補化
+    function addOppDeckToMaster() {
+      const deck = document.getElementById('oppDeckInput').value.trim();
+      if (!deck) {
+        showToast('候補に追加するデッキ名を入力してください');
+        document.getElementById('oppDeckInput').focus();
+        return;
+      }
+      if (!masters.oppDecks.includes(deck)) {
+        // 「不明」の次（先頭付近）に追加してすぐ押せるようにする
+        const insertIdx = masters.oppDecks[0] === '不明' ? 1 : 0;
+        masters.oppDecks.splice(insertIdx, 0, deck);
+        safeSave(STORAGE_KEY_MASTERS, masters);
+        renderFormOptions();
+        showToast(`相手デッキ「${deck}」を候補に追加しました`);
+      } else {
+        showToast(`「${deck}」はすでに候補に登録されています`);
+      }
+    }
+
+    function addNoteToMaster() {
+      const note = document.getElementById('reasonNote').value.trim();
+      if (!note) return;
+      if (!masters.reasons.includes(note)) {
+        masters.reasons.push(note);
+        safeSave(STORAGE_KEY_MASTERS, masters);
+      }
+      selectedReasons.add(note);
+      document.getElementById('reasonNote').value = '';
+      renderFormOptions();
+      showToast(`「${note}」を勝因・敗因候補に追加しました`);
+    }
+
+    function addMatch() {
+      const oppDeck = document.getElementById('oppDeckInput').value.trim();
+      if (!oppDeck) {
+        showToast('対戦相手のデッキ名を入力してください（即サレ等は「不明」）');
+        document.getElementById('oppDeckInput').focus();
+        return;
+      }
+      const deckCountRaw = document.getElementById('oppDeckCount').value.trim();
+      const oppDeckCount = deckCountRaw ? parseInt(deckCountRaw, 10) : null;
+
+      const grade = document.getElementById('rankGrade').value;
+      const tier = grade === 'DC/イベント' ? '' : document.getElementById('rankTier').value;
+      const myDeck = document.getElementById('myDeckInput').value.trim();
+      const note = document.getElementById('reasonNote').value.trim();
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      pushUndoSnapshot(`登録: vs ${oppDeck}`);
+
+      const entry = {
+        id: Date.now() + Math.random(),
+        date: now.toISOString(),
+        ym,
+        rankGrade: grade,
+        rankTier: tier,
+        oppDeck,
+        oppDeckCount: (oppDeckCount && !isNaN(oppDeckCount)) ? oppDeckCount : null,
+        coin: currentCoin,
+        turn: currentTurn,
+        result: currentResult,
+        reasons: Array.from(selectedReasons),
+        note,
+        myDeck
+      };
+
+      matches.push(entry);
+      safeSave(STORAGE_KEY_MATCHES, matches);
+
+      selectedReasons.clear();
+      document.getElementById('reasonNote').value = '';
+      document.getElementById('oppDeckCount').value = '';
+      updateMonthFilterOptions(ym);
+      renderFormOptions();
+      renderAll();
+      showToast(`記録完了: vs ${oppDeck}${entry.oppDeckCount ? ` (${entry.oppDeckCount}枚)` : ''} ・${currentResult}`);
+    }
+
+    function deleteMatch(id) {
+      const target = matches.find(m => m.id === id);
+      pushUndoSnapshot(`削除: vs ${target ? target.oppDeck : '1戦'}`);
+      matches = matches.filter(m => m.id !== id);
+      if (editingMatchId === id) editingMatchId = null;
+      safeSave(STORAGE_KEY_MATCHES, matches);
+      updateMonthFilterOptions();
+      renderAll();
+      showToast('1件の戦績を削除しました（↩ボタンで復元可）');
+    }
+
+    // =========================================================================
+    // 対戦履歴のインライン編集機能
+    // =========================================================================
+    function startEditMatch(id) {
+      const target = matches.find(m => m.id === id);
+      if (!target) return;
+      editingMatchId = id;
+      editingReasons = new Set(target.reasons || []);
+      renderAll();
+    }
+
+    function cancelEditMatch() {
+      editingMatchId = null;
+      editingReasons.clear();
+      renderAll();
+    }
+
+    function toggleEditReason(reason) {
+      if (editingReasons.has(reason)) editingReasons.delete(reason);
+      else editingReasons.add(reason);
+      const container = document.getElementById('editReasonChipsWrap');
+      if (container) {
+        container.innerHTML = masters.reasons.map(r => {
+          const active = editingReasons.has(r);
+          return `<button type="button" onclick="toggleEditReason('${r.replace(/'/g, "\\'")}')" class="chip-btn ${active ? 'chip-active' : ''}">${esc(r)}</button>`;
+        }).join('');
+      }
+    }
+
+    function saveEditMatch(id) {
+      const idx = matches.findIndex(m => m.id === id);
+      if (idx === -1) return;
+
+      const oppDeck = document.getElementById(`editOppDeck_${id}`).value.trim();
+      if (!oppDeck) {
+        showToast('対戦相手のデッキ名を入力してください');
+        return;
+      }
+      const deckCountRaw = document.getElementById(`editDeckCount_${id}`).value.trim();
+      const oppDeckCount = deckCountRaw ? parseInt(deckCountRaw, 10) : null;
+
+      pushUndoSnapshot(`編集: vs ${matches[idx].oppDeck}`);
+
+      const grade = document.getElementById(`editRankGrade_${id}`).value;
+      const tier = grade === 'DC/イベント' ? '' : document.getElementById(`editRankTier_${id}`).value;
+      const coin = document.getElementById(`editCoin_${id}`).value;
+      const turn = document.getElementById(`editTurn_${id}`).value;
+      const result = document.getElementById(`editResult_${id}`).value;
+      const note = document.getElementById(`editNote_${id}`).value.trim();
+      const myDeck = document.getElementById(`editMyDeck_${id}`).value.trim();
+
+      matches[idx] = {
+        ...matches[idx],
+        rankGrade: grade,
+        rankTier: tier,
+        oppDeck,
+        oppDeckCount: (oppDeckCount && !isNaN(oppDeckCount)) ? oppDeckCount : null,
+        coin,
+        turn,
+        result,
+        reasons: Array.from(editingReasons),
+        note,
+        myDeck
+      };
+
+      editingMatchId = null;
+      editingReasons.clear();
+      safeSave(STORAGE_KEY_MATCHES, matches);
+      renderAll();
+      showToast('対戦履歴の修正を保存しました');
+    }
+
+    // =========================================================================
+    // 集計・グラフ・履歴レンダリング
+    // =========================================================================
+    function updateMonthFilterOptions(selectYm) {
+      const sel = document.getElementById('filterMonth');
+      const prev = selectYm || sel.value || 'ALL';
+      const months = Array.from(new Set(matches.map(m => m.ym))).sort().reverse();
+      sel.innerHTML = `<option value="ALL">全期間</option>` + months.map(ym => {
+        const [y, m] = ym.split('-');
+        return `<option value="${ym}">${y}年${parseInt(m, 10)}月</option>`;
+      }).join('');
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function shiftMonth(dir) {
+      const sel = document.getElementById('filterMonth');
+      const idx = sel.selectedIndex;
+      const next = idx - dir;
+      if (next >= 0 && next < sel.options.length) {
+        sel.selectedIndex = next;
+        renderAll();
+      }
+    }
+
+    function getFilteredMatches() {
+      const ym = document.getElementById('filterMonth').value;
+      const rk = document.getElementById('filterRank').value;
+      return matches.filter(m => {
+        if (ym !== 'ALL' && m.ym !== ym) return false;
+        if (rk === 'マスター' && m.rankGrade !== 'マスター') return false;
+        if (rk === 'ダイヤ' && m.rankGrade !== 'ダイヤ') return false;
+        if (rk === 'プラチナ以下' && !['プラチナ', 'ゴールド', 'シルバー', 'ブロンズ'].includes(m.rankGrade)) return false;
+        if (rk === 'DC/イベント' && m.rankGrade !== 'DC/イベント') return false;
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const list = getFilteredMatches();
+      document.getElementById('filterCountLabel').textContent = `対象: ${list.length}戦`;
+
+      const total = list.length;
+      const wins = list.filter(m => m.result === '勝利').length;
+      const losses = total - wins;
+      const winRateNum = total ? (wins / total) * 100 : 0;
+
+      // コイン表・裏
+      const headsList = list.filter(m => m.coin === '表');
+      const tailsList = list.filter(m => m.coin === '裏');
+      const coinRateNum = total ? (headsList.length / total) * 100 : 0;
+
+      const headsWins = headsList.filter(m => m.result === '勝利').length;
+      const tailsWins = tailsList.filter(m => m.result === '勝利').length;
+      const headsWinPct = headsList.length ? (headsWins / headsList.length) * 100 : null;
+      const tailsWinPct = tailsList.length ? (tailsWins / tailsList.length) * 100 : null;
+
+      // 補正勝率（コイン50%仮定）
+      let adjustedWinNum = 0;
+      if (headsWinPct !== null && tailsWinPct !== null) {
+        adjustedWinNum = (headsWinPct + tailsWinPct) / 2;
+      } else if (headsWinPct !== null) {
+        adjustedWinNum = headsWinPct;
+      } else if (tailsWinPct !== null) {
+        adjustedWinNum = tailsWinPct;
+      }
+
+      // 先攻・後攻
+      const firstList = list.filter(m => (m.turn || (m.coin === '表' ? '先攻' : '後攻')) === '先攻');
+      const secondList = list.filter(m => (m.turn || (m.coin === '表' ? '先攻' : '後攻')) === '後攻');
+      const firstWins = firstList.filter(m => m.result === '勝利').length;
+      const secondWins = secondList.filter(m => m.result === '勝利').length;
+      const firstWinNum = firstList.length ? (firstWins / firstList.length) * 100 : 0;
+      const secondWinNum = secondList.length ? (secondWins / secondList.length) * 100 : 0;
+
+      document.getElementById('kpiWinRate').textContent = `${winRateNum.toFixed(1)}%`;
+      document.getElementById('kpiWinSub').textContent = `${wins}勝 ${losses}敗`;
+      document.getElementById('kpiAdjustedWinRate').textContent = `${adjustedWinNum.toFixed(1)}%`;
+      document.getElementById('kpiAdjustedSub').textContent =
+        `表${headsWinPct !== null ? headsWinPct.toFixed(0) + '%' : '-'} / 裏${tailsWinPct !== null ? tailsWinPct.toFixed(0) + '%' : '-'}`;
+
+      document.getElementById('kpiCoinRate').textContent = `${coinRateNum.toFixed(1)}%`;
+      document.getElementById('kpiCoinSub').textContent = `表${headsList.length} / 裏${tailsList.length}`;
+      document.getElementById('barCoinRate').style.width = `${coinRateNum}%`;
+
+      document.getElementById('kpiFirstWin').textContent = `${firstWinNum.toFixed(1)}%`;
+      document.getElementById('kpiFirstSub').textContent = `${firstWins}勝 ${firstList.length - firstWins}敗 (${firstList.length}戦)`;
+      document.getElementById('gaugeFirstWin').style.width = `${firstWinNum}%`;
+
+      document.getElementById('kpiSecondWin').textContent = `${secondWinNum.toFixed(1)}%`;
+      document.getElementById('kpiSecondSub').textContent = `${secondWins}勝 ${secondList.length - secondWins}敗 (${secondList.length}戦)`;
+      document.getElementById('gaugeSecondWin').style.width = `${secondWinNum}%`;
+
+      renderInlineSvgCharts(list, winRateNum, firstWinNum, secondWinNum);
+      renderBreakdowns(list);
+      renderHistory(list);
+    }
+
+    function renderInlineSvgCharts(list, overall, firstR, secondR) {
+      const trendWrap = document.getElementById('svgTrendWrap');
+      const W = 360, H = 180;
+      const padL = 36, padR = 14, padT = 14, padB = 24;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      let gridLines = '';
+      [0, 25, 50, 75, 100].forEach(val => {
+        const y = padT + plotH - (val / 100) * plotH;
+        const dash = val === 50 ? 'stroke-dasharray="4 3" stroke="#64748b"' : 'stroke="#1e293b"';
+        gridLines += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" ${dash} stroke-width="1" />`;
+        gridLines += `<text x="${padL - 5}" y="${y + 3}" text-anchor="end" fill="#94a3b8" font-size="9">${val}%</text>`;
+      });
+
+      if (!list.length) {
+        trendWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${gridLines}<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#64748b" font-size="11">データがありません</text></svg>`;
+      } else {
+        let cumWins = 0;
+        const pts = list.map((m, i) => {
+          if (m.result === '勝利') cumWins++;
+          const rate = (cumWins / (i + 1)) * 100;
+          const x = list.length === 1
+            ? padL + plotW / 2
+            : padL + (i / (list.length - 1)) * plotW;
+          const y = padT + plotH - (rate / 100) * plotH;
+          return { x, y, rate, win: m.result === '勝利' };
+        });
+
+        const linePoints = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const areaPoints = `${pts[0].x.toFixed(1)},${padT + plotH} ${linePoints} ${pts[pts.length - 1].x.toFixed(1)},${padT + plotH}`;
+
+        const dots = pts.length <= 45 ? pts.map(p =>
+          `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="${p.win ? '#10b981' : '#f43f5e'}" stroke="#0f172a" stroke-width="1.2" />`
+        ).join('') : '';
+
+        const xLabels = `
+          <text x="${padL}" y="${H - 6}" text-anchor="start" fill="#94a3b8" font-size="9">1戦目</text>
+          <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="#94a3b8" font-size="9">${list.length}戦目 (${pts[pts.length - 1].rate.toFixed(1)}%)</text>
+        `;
+
+        trendWrap.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}">
+            <defs>
+              <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            ${gridLines}
+            ${pts.length > 1 ? `<polygon points="${areaPoints}" fill="url(#trendGrad)" />` : ''}
+            ${pts.length > 1 ? `<polyline points="${linePoints}" fill="none" stroke="#3b82f6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+            ${dots}
+            ${xLabels}
+          </svg>
+        `;
+      }
+
+      const barWrap = document.getElementById('svgBarWrap');
+      const bars = [
+        { label: '全体勝率', val: overall, color: '#3b82f6' },
+        { label: '先攻勝率', val: firstR, color: '#10b981' },
+        { label: '後攻勝率', val: secondR, color: '#a855f7' }
+      ];
+      const barW = 46;
+      const slotW = plotW / 3;
+      let barsSvg = '';
+      bars.forEach((b, i) => {
+        const cx = padL + slotW * i + slotW / 2;
+        const bx = cx - barW / 2;
+        const bh = Math.max(2, (b.val / 100) * plotH);
+        const by = padT + plotH - bh;
+        barsSvg += `
+          <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW}" height="${bh.toFixed(1)}" rx="6" fill="${b.color}" />
+          <text x="${cx.toFixed(1)}" y="${Math.max(padT + 10, by - 5).toFixed(1)}" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">${b.val.toFixed(1)}%</text>
+          <text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="600">${b.label}</text>
+        `;
+      });
+
+      barWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${gridLines}${barsSvg}</svg>`;
+    }
+
+    function renderBreakdowns(list) {
+      const deckMap = {};
+      const reasonMap = {};
+      list.forEach(m => {
+        if (!deckMap[m.oppDeck]) deckMap[m.oppDeck] = { w: 0, t: 0 };
+        deckMap[m.oppDeck].t++;
+        if (m.result === '勝利') deckMap[m.oppDeck].w++;
+
+        (m.reasons || []).forEach(r => {
+          const key = `${m.result}:${r}`;
+          reasonMap[key] = (reasonMap[key] || 0) + 1;
+        });
+      });
+
+      const deckHtml = Object.entries(deckMap)
+        .sort((a, b) => b[1].t - a[1].t)
+        .map(([name, s]) => {
+          const pct = ((s.w / s.t) * 100).toFixed(0);
+          return `<div class="stat-item">
+            <span style="font-weight:700; color:var(--text-main);">${esc(name)}</span>
+            <span style="color:var(--text-muted);">${s.w}勝${s.t - s.w}敗 (<strong style="color:#60a5fa;">${pct}%</strong>)</span>
+          </div>`;
+        }).join('') || '<div style="color:var(--text-dim); font-size:12px;">データがありません</div>';
+      document.getElementById('deckStatsList').innerHTML = deckHtml;
+
+      const reasonHtml = Object.entries(reasonMap)
+        .sort((a, b) => b[1] - a[1])
+        .map(([key, count]) => {
+          const [res, label] = key.split(':');
+          const badge = res === '勝利'
+            ? '<span class="badge badge-reason-win">勝因</span>'
+            : '<span class="badge badge-reason-loss">敗因</span>';
+          return `<div class="stat-item">
+            <div style="display:flex; align-items:center; gap:6px;">${badge}<span style="color:var(--text-main);">${esc(label)}</span></div>
+            <span style="font-weight:700; color:var(--text-sub);">${count}回</span>
+          </div>`;
+        }).join('') || '<div style="color:var(--text-dim); font-size:12px;">データがありません</div>';
+      document.getElementById('reasonStatsList').innerHTML = reasonHtml;
+    }
+
+    function renderHistory(list) {
+      const container = document.getElementById('matchHistoryList');
+      if (!list.length) {
+        container.innerHTML = '<div style="text-align:center; font-size:12px; color:var(--text-dim); padding:16px 0;">まだ戦績がありません。フォームから登録するか「サンプル」をお試しください。</div>';
+        return;
+      }
+      const limitVal = document.getElementById('historyLimit').value;
+      const reversed = [...list].reverse();
+      const sliced = limitVal === 'ALL' ? reversed : reversed.slice(0, parseInt(limitVal, 10));
+
+      container.innerHTML = sliced.map(m => {
+        // 編集モード中のレコード描画
+        if (editingMatchId === m.id) {
+          const grades = ['マスター', 'ダイヤ', 'プラチナ', 'ゴールド', 'シルバー', 'ブロンズ', 'DC/イベント'];
+          const tiers = ['1', '2', '3', '4', '5'];
+          const turnVal = m.turn || (m.coin === '表' ? '先攻' : '後攻');
+          const chipsHtml = masters.reasons.map(r => {
+            const active = editingReasons.has(r);
+            return `<button type="button" onclick="toggleEditReason('${r.replace(/'/g, "\\'")}')" class="chip-btn ${active ? 'chip-active' : ''}">${esc(r)}</button>`;
+          }).join('');
+
+          return `
+            <div class="history-card-editing">
+              <div class="row-between">
+                <span style="font-size:12px; font-weight:800; color:#93c5fd;">✎ 戦績データを編集中</span>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" onclick="saveEditMatch(${m.id})" class="btn btn-mini btn-emerald">保存する</button>
+                  <button type="button" onclick="cancelEditMatch()" class="btn btn-mini btn-slate">キャンセル</button>
+                </div>
+              </div>
+
+              <div class="edit-grid">
+                <div>
+                  <label class="edit-mini-label">ランク帯</label>
+                  <select id="editRankGrade_${m.id}" class="edit-ctrl">
+                    ${grades.map(g => `<option value="${g}" ${g === m.rankGrade ? 'selected' : ''}>${g}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="edit-mini-label">ティア</label>
+                  <select id="editRankTier_${m.id}" class="edit-ctrl">
+                    ${tiers.map(t => `<option value="${t}" ${t === String(m.rankTier) ? 'selected' : ''}>${t}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="edit-mini-label">コイントス</label>
+                  <select id="editCoin_${m.id}" class="edit-ctrl">
+                    <option value="表" ${m.coin === '表' ? 'selected' : ''}>表</option>
+                    <option value="裏" ${m.coin === '裏' ? 'selected' : ''}>裏</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="edit-mini-label">手番</label>
+                  <select id="editTurn_${m.id}" class="edit-ctrl">
+                    <option value="先攻" ${turnVal === '先攻' ? 'selected' : ''}>先攻</option>
+                    <option value="後攻" ${turnVal === '後攻' ? 'selected' : ''}>後攻</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="edit-grid">
+                <div style="grid-column: span 2;">
+                  <label class="edit-mini-label">対戦相手のデッキ名</label>
+                  <input id="editOppDeck_${m.id}" list="oppDeckDatalist" type="text" value="${esc(m.oppDeck)}" class="edit-ctrl" />
+                </div>
+                <div>
+                  <label class="edit-mini-label">相手デッキ枚数</label>
+                  <input id="editDeckCount_${m.id}" type="number" min="40" max="60" value="${m.oppDeckCount || ''}" placeholder="例: 40" class="edit-ctrl" />
+                </div>
+                <div>
+                  <label class="edit-mini-label">勝敗</label>
+                  <select id="editResult_${m.id}" class="edit-ctrl">
+                    <option value="勝利" ${m.result === '勝利' ? 'selected' : ''}>WIN (勝利)</option>
+                    <option value="敗北" ${m.result === '敗北' ? 'selected' : ''}>LOSE (敗北)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="edit-mini-label">勝因・敗因タグ</label>
+                <div id="editReasonChipsWrap" class="row-wrap">${chipsHtml}</div>
+              </div>
+
+              <div class="grid-2">
+                <div>
+                  <label class="edit-mini-label">メモ</label>
+                  <input id="editNote_${m.id}" type="text" value="${esc(m.note || '')}" class="edit-ctrl" />
+                </div>
+                <div>
+                  <label class="edit-mini-label">自分の使用デッキ</label>
+                  <input id="editMyDeck_${m.id}" list="myDeckDatalist" type="text" value="${esc(m.myDeck || '')}" class="edit-ctrl" />
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // 通常表示モード
+        const isWin = m.result === '勝利';
+        const rankLabel = `${m.rankGrade || ''}${m.rankTier || ''}`;
+        const rankCls = m.rankGrade === 'マスター' ? 'badge badge-master' : 'badge badge-rank';
+        const turnLabel = m.turn || (m.coin === '表' ? '先攻' : '後攻');
+        const turnCls = turnLabel === '先攻' ? 'badge badge-first' : 'badge badge-second';
+        const tags = (m.reasons || []).map(r => `<span class="history-tag">${esc(r)}</span>`).join('');
+        return `<div class="history-card">
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <div class="row-wrap">
+              <span class="badge ${isWin ? 'badge-win' : 'badge-loss'}">${isWin ? 'WIN' : 'LOSE'}</span>
+              ${rankLabel ? `<span class="${rankCls}">${esc(rankLabel)}</span>` : ''}
+              <span class="badge badge-coin">コイン${esc(m.coin)}</span>
+              <span class="${turnCls}">${esc(turnLabel)}</span>
+              <span style="font-weight:800; font-size:13px; color:var(--text-main);">vs ${esc(m.oppDeck)}</span>
+              ${m.oppDeckCount ? `<span class="badge badge-decksize">${esc(m.oppDeckCount)}枚</span>` : ''}
+              ${m.myDeck ? `<span style="font-size:11px; color:var(--text-muted);">(${esc(m.myDeck)})</span>` : ''}
+            </div>
+            ${(tags || m.note) ? `<div class="row-wrap">${tags}${m.note ? `<span style="font-size:11px; color:var(--text-muted);">📝 ${esc(m.note)}</span>` : ''}</div>` : ''}
+          </div>
+          <div class="hist-actions">
+            <button type="button" onclick="startEditMatch(${m.id})" class="hist-action-btn hist-edit-btn">編集</button>
+            <button type="button" onclick="deleteMatch(${m.id})" class="hist-action-btn hist-del-btn">削除</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // CSV & JSON エクスポート・インポート
+    function exportCSV() {
+      if (!matches.length) {
+        showToast('出力する戦績データがありません');
+        return;
+      }
+      const header = ['日時', '対象月', 'ランク帯', '相手デッキ', '相手デッキ枚数', 'コイントス', '先攻後攻', '勝敗', '勝因敗因タグ', 'メモ', '使用デッキ'];
+      const rows = matches.map(m => [
+        m.date ? m.date.slice(0, 16).replace('T', ' ') : '',
+        m.ym || '',
+        `${m.rankGrade || ''}${m.rankTier || ''}`,
+        m.oppDeck || '',
+        m.oppDeckCount || '',
+        m.coin || '',
+        m.turn || (m.coin === '表' ? '先攻' : '後攻'),
+        m.result || '',
+        (m.reasons || []).join('/'),
+        m.note || '',
+        m.myDeck || ''
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + [header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `md_records_${new Date().toISOString().slice(0, 10)}.csv`);
+      showToast('スプレッドシート用CSVを出力しました');
+    }
+
+    function exportJSON() {
+      const payload = { version: 6, exportedAt: new Date().toISOString(), matches, masters };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `md_backup_${new Date().toISOString().slice(0, 10)}.json`);
+      showToast('JSONバックアップを保存しました');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          pushUndoSnapshot('JSON復元');
+          if (Array.isArray(data.matches)) {
+            matches = data.matches;
+            safeSave(STORAGE_KEY_MATCHES, matches);
+          }
+          if (data.masters && data.masters.oppDecks) {
+            masters = data.masters;
+            safeSave(STORAGE_KEY_MASTERS, masters);
+          }
+          editingMatchId = null;
+          updateMonthFilterOptions('ALL');
+          renderFormOptions();
+          renderAll();
+          showToast('バックアップデータを復元しました');
+        } catch (err) {
+          showToast('JSONファイルの読み込みに失敗しました');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // マスタシート操作
+    function renderMasterSheets() {
+      const renderCol = (key, elId) => {
+        const el = document.getElementById(elId);
+        el.innerHTML = masters[key].map((val, idx) => `
+          <div class="sheet-row">
+            <span class="sheet-num">${idx + 1}</span>
+            <input class="sheet-cell" value="${esc(val)}" onchange="updateMasterCell('${key}', ${idx}, this.value)" />
+            <button type="button" onclick="removeMasterCell('${key}', ${idx})" style="padding:0 8px; color:var(--text-dim); font-size:13px;">×</button>
+          </div>
+        `).join('');
+      };
+      renderCol('oppDecks', 'sheetOppDecks');
+      renderCol('reasons', 'sheetReasons');
+      renderCol('myDecks', 'sheetMyDecks');
+    }
+
+    function updateMasterCell(key, idx, val) {
+      const v = val.trim();
+      if (!v) return removeMasterCell(key, idx);
+      masters[key][idx] = v;
+      safeSave(STORAGE_KEY_MASTERS, masters);
+      renderFormOptions();
+    }
+
+    function removeMasterCell(key, idx) {
+      masters[key].splice(idx, 1);
+      safeSave(STORAGE_KEY_MASTERS, masters);
+      renderMasterSheets();
+      renderFormOptions();
+    }
+
+    function handleSheetAdd(e, key) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const v = e.target.value.trim();
+      if (v && !masters[key].includes(v)) {
+        masters[key].push(v);
+        safeSave(STORAGE_KEY_MASTERS, masters);
+        renderMasterSheets();
+        renderFormOptions();
+      }
+      e.target.value = '';
+    }
+
+    function handleSheetPaste(e, key) {
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      if (!text.includes('\n')) return;
+      e.preventDefault();
+      text.split(/\r?\n/).map(s => s.trim()).filter(Boolean).forEach(line => {
+        if (!masters[key].includes(line)) masters[key].push(line);
+      });
+      safeSave(STORAGE_KEY_MASTERS, masters);
+      renderMasterSheets();
+      renderFormOptions();
+      showToast('複数行を一括追加しました');
+    }
+
+    function resetDefaultMasters() {
+      masters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
+      safeSave(STORAGE_KEY_MASTERS, masters);
+      renderMasterSheets();
+      renderFormOptions();
+      showToast('初期候補に戻しました');
+    }
+
+    function loadSampleData() {
+      pushUndoSnapshot('サンプル読込');
+      const now = new Date();
+      const ymNow = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 15);
+      const ymPrev = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+
+      const samples = [
+        { ym: ymPrev, rankGrade: 'ダイヤ', rankTier: '3', oppDeck: 'スネークアイ', oppDeckCount: 40, coin: '表', turn: '先攻', result: '勝利', reasons: ['先攻制圧'], note: '展開通って勝ち', myDeck: '粛声' },
+        { ym: ymPrev, rankGrade: 'ダイヤ', rankTier: '3', oppDeck: '天盃龍', oppDeckCount: 40, coin: '裏', turn: '後攻', result: '敗北', reasons: ['後攻捲り成功'], note: 'ライストからワンキル', myDeck: '粛声' },
+        { ym: ymPrev, rankGrade: 'ダイヤ', rankTier: '2', oppDeck: 'ユベル', oppDeckCount: 42, coin: '表', turn: '先攻', result: '勝利', reasons: ['G弾いた'], note: '墓穴でG弾き', myDeck: '粛声' },
+        { ym: ymPrev, rankGrade: 'ダイヤ', rankTier: '1', oppDeck: 'ラビュリンス', oppDeckCount: 40, coin: '裏', turn: '後攻', result: '敗北', reasons: ['誘発のかみ合い'], note: '次元障壁がきつい', myDeck: '粛声' },
+        { ym: ymNow, rankGrade: 'ダイヤ', rankTier: '1', oppDeck: '不明', oppDeckCount: 40, coin: '表', turn: '先攻', result: '勝利', reasons: ['即サレ'], note: 'ドローフェイズ即サレ', myDeck: '粛声' },
+        { ym: ymNow, rankGrade: 'マスター', rankTier: '5', oppDeck: '炎王スネークアイ', oppDeckCount: 60, coin: '表', turn: '先攻', result: '勝利', reasons: ['G通った'], note: '60枚GS型', myDeck: '粛声' },
+        { ym: ymNow, rankGrade: 'マスター', rankTier: '5', oppDeck: 'スネークアイ', oppDeckCount: 40, coin: '裏', turn: '後攻', result: '敗北', reasons: ['運負け'], note: '誘発0枚', myDeck: '粛声' },
+        { ym: ymNow, rankGrade: 'マスター', rankTier: '4', oppDeck: 'R-ACE', oppDeckCount: 40, coin: '表', turn: '先攻', result: '勝利', reasons: ['先攻制圧'], note: '', myDeck: '粛声' },
+        { ym: ymNow, rankGrade: 'マスター', rankTier: '4', oppDeck: 'ユベル', oppDeckCount: 40, coin: '裏', turn: '後攻', result: '勝利', reasons: ['誘発のかみ合い'], note: 'ヴェーラー泡影', myDeck: '粛声' },
+        { ym: ymNow, rankGrade: 'マスター', rankTier: '3', oppDeck: '天盃龍', oppDeckCount: 40, coin: '表', turn: '後攻', result: '敗北', reasons: ['プレミ'], note: '相手選択後攻', myDeck: '粛声' }
+      ].map((s, idx) => ({ ...s, id: Date.now() + idx, date: new Date().toISOString() }));
+
+      matches = samples;
+      editingMatchId = null;
+      safeSave(STORAGE_KEY_MATCHES, matches);
+      updateMonthFilterOptions('ALL');
+      renderAll();
+      showToast('サンプルデータ10戦を読み込みました');
+    }
+
+    function clearAllData() {
+      if (!matches.length) return;
+      pushUndoSnapshot('全消去');
+      matches = [];
+      editingMatchId = null;
+      safeSave(STORAGE_KEY_MATCHES, matches);
+      updateMonthFilterOptions('ALL');
+      renderAll();
+      showToast('戦績データを全消去しました（↩ボタンで復元可）');
+    }
+
+    // 初期化
+    updateMonthFilterOptions('ALL');
+    renderFormOptions();
+    renderAll();
+    updateUndoButtons();
+  </script>
+</body>
+</html>
